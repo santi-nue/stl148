@@ -4,7 +4,7 @@
 
 - JDK 17
 - Python 3.13 (build-time Python version must match the embedded major/minor version)
-- Gradle 8.11.1
+- Gradle 8.11.1 (downloaded by the included Gradle wrapper)
 - Android SDK platform 35 and build-tools 35.0.0
 - Internet access for the first Gradle/dependency/runtime download
 
@@ -19,8 +19,8 @@ The workflow `.github/workflows/build-apk.yml` runs the Python host tests, insta
 ```bash
 python -m unittest discover -s tests -v
 python -m py_compile app/src/main/python/runner.py app/src/main/python/pip_manager.py
-gradle --version
-gradle --no-daemon --stacktrace assembleDebug
+./gradlew --version
+./gradlew --no-daemon --stacktrace assembleDebug
 ```
 
 The expected output is `app/build/outputs/apk/debug/app-debug.apk`. Do not create a download link for that path unless the build actually succeeds.

@@ -12,9 +12,5 @@ for path in sorted(root.glob('app/src/main/**/*.xml')):
     ET.parse(path)
     print(f'XML OK: {path}')
 PY
-if command -v gradle >/dev/null 2>&1; then
-  echo "Gradle detected; Android SDK availability will be checked by Gradle."
-  gradle --no-daemon assembleDebug
-else
-  echo "Gradle not found. Host tests passed, but Android build was skipped." >&2
-fi
+echo "Gradle wrapper detected; Android SDK availability will be checked by Gradle."
+"$ROOT/gradlew" --no-daemon assembleDebug

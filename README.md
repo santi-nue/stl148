@@ -30,12 +30,12 @@ The workflow downloads open-source build dependencies, Android platform 35, and 
 
 ### Local build
 
-Requirements: JDK 17, Python 3.13 on `PATH`, Gradle 8.11.1, Android SDK platform 35 and build tools 35.0.0. From the repository root run:
+Requirements: JDK 17, Python 3.13 on `PATH`, Android SDK platform 35 and build tools 35.0.0. The Gradle wrapper downloads Gradle 8.11.1 as needed. From the repository root run:
 
 ```bash
 python -m unittest discover -s tests -v
 python -m py_compile app/src/main/python/runner.py app/src/main/python/pip_manager.py
-gradle --no-daemon assembleDebug
+./gradlew --no-daemon assembleDebug
 ```
 
 The APK should be at `app/build/outputs/apk/debug/app-debug.apk`. This path exists only after a successful build.
