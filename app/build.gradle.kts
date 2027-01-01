@@ -24,18 +24,22 @@ android {
 
 
 buildTypes {
-        debug {
-            debuggable = true
-            minifyEnabled = false
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-        }
-
-        release {
-            minifyEnabled = false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
+    debug {
+        isDebuggable = true
+        isMinifyEnabled = false
+        applicationIdSuffix = ".debug"
+        versionNameSuffix = "-debug"
     }
+
+    release {
+        isMinifyEnabled = false
+        proguardFiles(
+            getDefaultProguardFile("proguard-android-optimize.txt"),
+            "proguard-rules.pro"
+        )
+    }
+}
+
 
 
     
