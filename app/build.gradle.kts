@@ -75,7 +75,7 @@ chaquopy {
         version = "3.11"
 
         pip {
-            //. install("pip==26.2.2")
+            install("pip==26.2.2")
             
             install("requests")
         }
