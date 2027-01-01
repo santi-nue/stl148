@@ -11,18 +11,34 @@ android {
 
     defaultConfig {
         applicationId = "com.pocketpython.offline"
-        minSdk = 24
+        minSdk = 21
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
 
-        // CPython 3.13+ is 64-bit only in the selected Chaquopy line.
-        // Target modern ARM64 phones and x86_64 emulators.
+         
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters = "armabi-v7a"          
         }
     }
 
+
+buildTypes {
+        debug {
+            debuggable true
+            minifyEnabled false
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+
+    
     buildFeatures {
         compose = true
     }
@@ -47,16 +63,20 @@ android {
     }
 }
 
+
+
 chaquopy {
     defaultConfig {
-        version = "3.13"
+        // Must be 3.11 or older for armeabi-v7a support.
+        version = "3.11"
+
         pip {
-            // Bundled into the APK so supported wheel installs can be performed
-            // locally at runtime. Package installs are restricted to wheels.
-            install("pip==26.2.2")
+            //. install("pip==26.2.2")
+            
+            install("requests")
         }
     }
-}
+} 
 
 dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
