@@ -1,0 +1,46 @@
+name: Import ZIP to main
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_url:
+        description: "Direct URL of the ZIP file"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download and extract ZIP
+        env:
+          ZIP_URL: ${{ inputs.zip_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --location "$ZIP_URL" --output /tmp/import.zip
+          unzip -o /tmp/import.zip -d .
+
+      - name: Commit and push changes
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add --all
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Import files from ZIP"
+          git push origin HEAD:main
