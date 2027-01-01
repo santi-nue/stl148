@@ -21,7 +21,7 @@ class ProjectRepository(context: Context) {
     private val preferredPackageStorage = File(appContext.filesDir, "python-packages")
     private val fallbackPackageStorage = appContext.getDir("python-packages", Context.MODE_PRIVATE)
     val packageDir = chooseWritablePackageDirectory("site-packages")
-    val wheelhouseDir = chooseWritablePackageDirectory("wheelhouse")
+    val wheelhouseDir = chooseWritableWheelhouseDirectory()
     val packageStorageWarning: String? = listOf(packageDir, wheelhouseDir)
         .filter { it.parentFile != preferredPackageStorage }
         .joinToString("\n") { "Using app-private package storage at ${it.absolutePath}." }
@@ -303,6 +303,12 @@ print(f"Hello, {name}!")
         throw IllegalStateException(
             "Neither app-private package directory is writable: ${preferred.absolutePath} and ${fallback.absolutePath}"
         )
+    }
+
+    private fun chooseWritableWheelhouseDirectory(): File {
+        val appPrivateWheelhouse = File(fallbackPackageStorage, "wheelhouse")
+        if (isWritablePackageDirectory(appPrivateWheelhouse)) return appPrivateWheelhouse
+        return chooseWritablePackageDirectory("wheelhouse")
     }
 
     private fun isWritablePackageDirectory(directory: File): Boolean {
