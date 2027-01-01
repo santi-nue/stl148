@@ -18,7 +18,7 @@ android {
 
          
         ndk {
-            abiFilters = "armabi-v7a"          
+            abiFilters += "armabi-v7a"          
         }
     }
 
