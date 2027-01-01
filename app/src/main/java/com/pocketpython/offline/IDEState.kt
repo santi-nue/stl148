@@ -457,6 +457,7 @@ class IDEState(private val context: Context) {
                 val json = JSONObject(result)
                 packageStatus.value = json.optString("message", "Package manager returned no details") +
                     if (json.optString("details").isNotBlank()) "\n" + json.optString("details") else ""
+                repo.packageStorageWarning?.let { packageStatus.value += "\n$it" }
                 pendingMessage.value = packageStatus.value.take(1800)
                 refreshInstalledPackages()
             } catch (e: Exception) {
@@ -493,6 +494,7 @@ class IDEState(private val context: Context) {
                 val json = JSONObject(result)
                 packageStatus.value = json.optString("message", "Wheel installation finished") +
                     if (json.optString("details").isNotBlank()) "\n" + json.optString("details") else ""
+                repo.packageStorageWarning?.let { packageStatus.value += "\n$it" }
                 pendingMessage.value = packageStatus.value.take(1800)
                 refreshInstalledPackages()
             } catch (e: Exception) {

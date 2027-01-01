@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 PYDIR = ROOT / "app" / "src" / "main" / "python"
@@ -140,6 +141,18 @@ class WheelManagerTests(unittest.TestCase):
             self.assertTrue(data["valid"])
             self.assertEqual(data["name"], "tiny_demo")
             self.assertEqual(data["version"], "1.0.0")
+
+    def test_wheelhouse_write_error_reports_target_path(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            wheel = self.make_wheel(root / "source")
+            wheelhouse = root / "wheelhouse"
+            with patch.object(pip_manager.shutil, "copy2", side_effect=PermissionError(13, "Permission denied", str(wheelhouse))):
+                result = json.loads(pip_manager.add_wheel(str(wheel), str(wheelhouse)))
+            self.assertFalse(result["valid"])
+            self.assertIn(str(wheelhouse), result["message"])
+            self.assertIn("Permission denied", result["message"])
 
     def test_offline_install_of_cached_universal_wheel(self):
         import json

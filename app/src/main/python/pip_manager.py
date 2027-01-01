@@ -67,8 +67,14 @@ def _run_install(requirement, site_dir, wheelhouse_dir, cache_dir, offline):
     requirement = str(requirement).strip()
     if not requirement or requirement.startswith("-"):
         return {"success": False, "message": "Enter a package name or version requirement, such as requests==2.32.5."}
-    for path in (site_dir, wheelhouse_dir, cache_dir):
-        os.makedirs(path, exist_ok=True)
+    try:
+        for path in (site_dir, wheelhouse_dir, cache_dir):
+            os.makedirs(path, exist_ok=True)
+    except OSError as exc:
+        return {
+            "success": False,
+            "message": f"Could not prepare package storage at {exc.filename or 'an app-private directory'}: {exc}",
+        }
 
     if not offline:
         # First check whether the complete dependency wheel set is already local. This avoids
@@ -165,14 +171,20 @@ def add_wheel(source_path, wheelhouse_dir):
     info = json.loads(inspect_wheel(source_path))
     if not info.get("valid"):
         return json.dumps(info)
-    os.makedirs(wheelhouse_dir, exist_ok=True)
-    destination = os.path.join(wheelhouse_dir, info["file"])
     try:
-        same_file = os.path.samefile(source_path, destination)
-    except (OSError, FileNotFoundError):
-        same_file = os.path.abspath(source_path) == os.path.abspath(destination)
-    if not same_file:
-        shutil.copy2(source_path, destination)
+        os.makedirs(wheelhouse_dir, exist_ok=True)
+        destination = os.path.join(wheelhouse_dir, info["file"])
+        try:
+            same_file = os.path.samefile(source_path, destination)
+        except OSError:
+            same_file = os.path.abspath(source_path) == os.path.abspath(destination)
+        if not same_file:
+            shutil.copy2(source_path, destination)
+    except OSError as exc:
+        return json.dumps({
+            "valid": False,
+            "message": f"Could not cache wheel in {wheelhouse_dir}: {exc}",
+        })
     info["cached_path"] = destination
     info["message"] = f"Added {info['name']} {info['version']} to the local wheelhouse. Use Offline Install to resolve all dependencies from cached wheels."
     return json.dumps(info)

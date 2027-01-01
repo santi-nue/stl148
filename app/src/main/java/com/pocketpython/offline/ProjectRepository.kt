@@ -9,6 +9,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -17,8 +18,14 @@ import java.util.zip.ZipOutputStream
 class ProjectRepository(context: Context) {
     private val appContext = context.applicationContext
     val root = File(appContext.filesDir, "projects").apply { mkdirs() }
-    val packageDir = File(appContext.filesDir, "python-packages/site-packages").apply { mkdirs() }
-    val wheelhouseDir = File(appContext.filesDir, "python-packages/wheelhouse").apply { mkdirs() }
+    private val preferredPackageStorage = File(appContext.filesDir, "python-packages")
+    private val fallbackPackageStorage = appContext.getDir("python-packages", Context.MODE_PRIVATE)
+    val packageDir = chooseWritablePackageDirectory("site-packages")
+    val wheelhouseDir = chooseWritablePackageDirectory("wheelhouse")
+    val packageStorageWarning: String? = listOf(packageDir, wheelhouseDir)
+        .filter { it.parentFile != preferredPackageStorage }
+        .joinToString("\n") { "Using app-private package storage at ${it.absolutePath}." }
+        .takeIf { it.isNotBlank() }
     val packageCacheDir = File(appContext.cacheDir, "pip-cache").apply { mkdirs() }
     private val prefs = appContext.getSharedPreferences("pocketpython", Context.MODE_PRIVATE)
 
@@ -255,7 +262,7 @@ print(f"Hello, {name}!")
     fun rememberWordWrap(enabled: Boolean) = prefs.edit().putBoolean("word_wrap", enabled).apply()
     fun wordWrap(): Boolean = prefs.getBoolean("word_wrap", false)
 
-    fun packageRecordsFile(): File = File(appContext.filesDir, "python-packages/installed-packages.json")
+    fun packageRecordsFile(): File = File(packageDir.parentFile, "installed-packages.json")
 
     fun rememberCursor(relativePath: String, offset: Int) {
         prefs.edit().putInt("cursor_${pathKey(relativePath)}", offset.coerceAtLeast(0)).apply()
@@ -283,6 +290,33 @@ print(f"Hello, {name}!")
         } catch (t: Throwable) {
             if (output != null) atomic.failWrite(output)
             throw t
+        }
+    }
+
+    private fun chooseWritablePackageDirectory(name: String): File {
+        val preferred = File(preferredPackageStorage, name)
+        if (isWritablePackageDirectory(preferred)) return preferred
+
+        val fallback = File(fallbackPackageStorage, name)
+        if (isWritablePackageDirectory(fallback)) return fallback
+
+        throw IllegalStateException(
+            "Neither app-private package directory is writable: ${preferred.absolutePath} and ${fallback.absolutePath}"
+        )
+    }
+
+    private fun isWritablePackageDirectory(directory: File): Boolean {
+        return try {
+            val parent = directory.parentFile ?: return false
+            listOf(parent, directory).all { candidate ->
+                if (!candidate.isDirectory && !candidate.mkdirs() && !candidate.isDirectory) return@all false
+                val probe = File.createTempFile(".pp-", ".tmp", candidate)
+                probe.delete()
+            }
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
     }
 
